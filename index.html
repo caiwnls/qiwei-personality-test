@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>七维人格雷达测试</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#0a0a0e; --bg2:#121218; --card:#16161f; --card2:#1c1c28;
+    --gold:#c9a24b; --gold2:#e8c97a; --gold-dim:#8a723a;
+    --ink:#ece7da; --muted:#a49d8c; --faint:#6f6a5e;
+    --line:rgba(201,162,75,.22); --line2:rgba(236,231,218,.09);
+    --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+  body{
+    min-height:100dvh;
+    background:
+      radial-gradient(560px 380px at 50% -60px, rgba(201,162,75,.14), transparent 65%),
+      radial-gradient(420px 320px at 90% 110%, rgba(201,162,75,.07), transparent 60%),
+      var(--bg);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:28px 20px 40px;}
+  .screen{display:none;animation:fade .45s ease both;}
+  .screen.on{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.screen{animation:none}*{transition:none!important}}
+
+  /* decorative radar rings */
+  .rings{display:flex;justify-content:center;margin:6px 0 2px;}
+  .eyebrow{text-align:center;color:var(--gold);font-size:12px;letter-spacing:.42em;text-indent:.42em;margin:14px 0 10px;}
+  h1{font-family:var(--serif);font-weight:700;text-align:center;font-size:34px;line-height:1.25;margin:0;letter-spacing:.06em;}
+  h1 .g{color:var(--gold2);}
+  .sub{text-align:center;color:var(--muted);font-size:14px;line-height:1.8;margin:14px 8px 0;}
+  .divider{display:flex;align-items:center;gap:12px;margin:26px 6px;}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);}
+  .divider i{width:7px;height:7px;background:var(--gold);transform:rotate(45deg);flex:none;}
+
+  .dims{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0 6px;}
+  .dims span{border:1px solid var(--line);color:var(--gold2);border-radius:999px;padding:6px 14px;font-size:13px;letter-spacing:.14em;background:rgba(201,162,75,.05);}
+
+  .panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);border-radius:18px;padding:22px 20px;margin-top:22px;}
+  .panel label{display:block;font-size:13px;color:var(--muted);letter-spacing:.2em;margin-bottom:12px;text-align:center;}
+  .code-row{display:flex;gap:10px;}
+  input[type="text"]{
+    flex:1;min-width:0;height:52px;border-radius:12px;border:1px solid var(--line);
+    background:#0d0d13;color:var(--ink);font-size:17px;letter-spacing:.18em;text-align:center;
+    text-transform:uppercase;outline:none;font-family:var(--sans);
+  }
+  input[type="text"]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,75,.18);}
+  input[type="text"]::placeholder{color:var(--faint);letter-spacing:.1em;font-size:14px;text-transform:none;}
+  .shake{animation:shake .4s ease;}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .err{min-height:20px;text-align:center;color:#e08a7a;font-size:13px;margin-top:10px;}
+  .hint{text-align:center;color:var(--faint);font-size:12.5px;line-height:1.7;margin-top:4px;}
+
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;
+    border:none;border-radius:14px;cursor:pointer;font-family:var(--sans);font-size:16px;font-weight:600;
+    letter-spacing:.14em;text-indent:.14em;transition:transform .12s ease,opacity .12s ease;
+  }
+  .btn:active{transform:scale(.985);}
+  .btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,#a37f33);color:#1a1405;box-shadow:0 10px 26px rgba(201,162,75,.22);}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--gold2);}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+  .code-row .btn{width:auto;flex:none;padding:0 24px;}
+
+  .meta{display:flex;justify-content:center;gap:26px;margin-top:22px;color:var(--muted);font-size:13px;}
+  .meta b{color:var(--ink);font-family:var(--serif);font-size:17px;margin-right:4px;}
+
+  /* quiz */
+  .qtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .back{background:none;border:1px solid var(--line2);color:var(--muted);border-radius:999px;min-height:40px;padding:0 16px;font-size:13.5px;cursor:pointer;font-family:var(--sans);}
+  .back:disabled{opacity:.35;cursor:default;}
+  .qcount{color:var(--muted);font-size:13px;letter-spacing:.12em;}
+  .qcount b{color:var(--gold2);font-size:17px;font-family:var(--serif);}
+  .bar{height:5px;border-radius:99px;background:rgba(236,231,218,.1);overflow:hidden;margin-bottom:30px;}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold-dim),var(--gold2));transition:width .35s ease;}
+  .qtag{color:var(--gold);font-size:12px;letter-spacing:.4em;margin-bottom:12px;}
+  .qtext{font-family:var(--serif);font-size:22px;line-height:1.65;margin:0 0 26px;font-weight:600;}
+  .opts{display:grid;gap:12px;}
+  .opt{
+    display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:60px;
+    background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:14px 16px;
+    color:var(--ink);font-size:15.5px;line-height:1.55;cursor:pointer;font-family:var(--sans);
+    transition:border-color .15s ease,background .15s ease;
+  }
+  .opt .k{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);color:var(--gold2);
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-family:var(--serif);}
+  .opt.sel{border-color:var(--gold);background:rgba(201,162,75,.1);}
+  .opt.sel .k{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:700;}
+  @media (hover:hover){.opt:hover{border-color:var(--line);}}
+
+  /* result */
+  .r-eyebrow{text-align:center;color:var(--gold);font-size:12px;letter-spacing:.42em;text-indent:.42em;}
+  .r-name{font-family:var(--serif);text-align:center;font-size:38px;margin:12px 0 6px;letter-spacing:.1em;}
+  .r-name .g{color:var(--gold2);}
+  .r-tag{text-align:center;color:var(--muted);font-size:14.5px;line-height:1.85;margin:0 10px;}
+  .radar-box{display:flex;justify-content:center;margin:10px 0 2px;}
+  .radar-box svg{max-width:100%;height:auto;}
+  .sec-title{font-family:var(--serif);font-size:18px;letter-spacing:.18em;margin:30px 0 14px;display:flex;align-items:center;gap:12px;}
+  .sec-title::after{content:"";flex:1;height:1px;background:var(--line2);}
+  .sec-title i{width:6px;height:6px;background:var(--gold);transform:rotate(45deg);flex:none;}
+  .dim-row{padding:13px 2px;border-bottom:1px solid var(--line2);}
+  .dim-row:last-child{border-bottom:none;}
+  .dim-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+  .dim-head .dn{font-size:15px;letter-spacing:.1em;}
+  .dim-head .dn small{color:var(--faint);font-size:12px;margin-left:8px;letter-spacing:.05em;}
+  .dim-head .dv{font-family:var(--serif);color:var(--gold2);font-size:19px;}
+  .dim-bar{height:6px;border-radius:99px;background:rgba(236,231,218,.09);margin:9px 0 8px;overflow:hidden;}
+  .dim-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold-dim),var(--gold2));}
+  .dim-desc{color:var(--muted);font-size:13.5px;line-height:1.75;margin:0;}
+  .advice{margin:0;padding:0;list-style:none;display:grid;gap:12px;}
+  .advice li{display:flex;gap:14px;background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:15px 16px;font-size:14.5px;line-height:1.75;color:#ddd6c6;}
+  .advice .n{flex:none;font-family:var(--serif);color:var(--gold);font-size:18px;line-height:1.4;}
+  .portrait{color:#ddd6c6;font-size:15px;line-height:1.95;margin:0;}
+  .portrait b{color:var(--gold2);font-weight:600;}
+
+  .foot{text-align:center;color:var(--faint);font-size:12px;line-height:1.8;margin-top:38px;padding:0 12px;}
+
+  /* poster modal */
+  .modal{display:none;position:fixed;inset:0;background:rgba(4,4,7,.97);z-index:50;overflow-y:auto;
+    padding:24px 16px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
+  .modal.on{display:block;}
+  .modal-inner{max-width:440px;margin:0 auto;text-align:center;}
+  .modal img{width:100%;border-radius:14px;border:1px solid var(--line);display:block;}
+  .modal p{color:var(--muted);font-size:13px;line-height:1.8;margin:14px 0;}
+  .toast{position:fixed;left:50%;bottom:calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:#22222e;border:1px solid var(--line);color:var(--ink);
+    padding:11px 20px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:.3s ease;z-index:60;white-space:nowrap;}
+  .toast.on{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOCK -->
+  <section class="screen on" id="scr-lock">
+    <div class="rings" id="rings"></div>
+    <p class="eyebrow">SEVEN · DIMENSIONS</p>
+    <h1>七维人格<span class="g">雷达</span>测试</h1>
+    <p class="sub">21 道场景题，照见你藏起来的那一面。<br>你以为的自己，和雷达图上的你，可能不太一样。</p>
+    <div class="divider"><i></i></div>
+    <div class="dims" id="dim-chips"></div>
+    <div class="panel" id="lock-panel">
+      <label for="code">输入口令解锁测试</label>
+      <div class="code-row">
+        <input type="text" id="code" placeholder="请输入购买后获得的口令" autocomplete="off" autocapitalize="characters" />
+        <button class="btn btn-gold" id="unlock-btn" type="button">解锁</button>
+      </div>
+      <p class="err" id="lock-err"></p>
+      <p class="hint">口令在购买后的发货消息里，输入一次即可开始。<br>请按第一反应作答，不要反复纠结。</p>
+    </div>
+    <div class="meta">
+      <span><b>21</b>道场景题</span><span><b>7</b>个维度</span><span><b>8</b>种人格原型</span>
+    </div>
+    <p class="foot">本测试为趣味自我探索，非心理诊断，结果仅供娱乐参考。</p>
+  </section>
+
+  <!-- INTRO -->
+  <section class="screen" id="scr-intro">
+    <div class="rings" id="rings2"></div>
+    <p class="eyebrow">READY</p>
+    <h1>准备好照镜子了吗</h1>
+    <p class="sub">接下来是 21 个日常场景，没有对错，<br>选最像你真实反应的那一个。<br>大约需要 2 分钟，答完生成你的专属雷达图。</p>
+    <div class="divider"><i></i></div>
+    <button class="btn btn-gold" id="start-btn" type="button">开始测试</button>
+    <p class="hint" style="margin-top:16px;">中途可以返回上一题改选。</p>
+    <p class="foot">本测试为趣味自我探索，非心理诊断，结果仅供娱乐参考。</p>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="screen" id="scr-quiz">
+    <div class="qtop">
+      <button class="back" id="back-btn" type="button">← 上一题</button>
+      <span class="qcount"><b id="q-now">1</b> / 21</span>
+    </div>
+    <div class="bar"><i id="q-bar"></i></div>
+    <p class="qtag" id="q-tag">场景一</p>
+    <p class="qtext" id="q-text"></p>
+    <div class="opts" id="q-opts"></div>
+    <p class="foot">本测试为趣味自我探索，非心理诊断。</p>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="scr-result">
+    <p class="r-eyebrow">你的雷达图已生成</p>
+    <h2 class="r-name" id="r-name"></h2>
+    <p class="r-tag" id="r-tag"></p>
+    <div class="radar-box" id="r-radar"></div>
+    <div class="sec-title"><i></i>人格画像</div>
+    <p class="portrait" id="r-portrait"></p>
+    <div class="sec-title"><i></i>七维解读</div>
+    <div id="r-dims"></div>
+    <div class="sec-title"><i></i>给你的三条建议</div>
+    <ul class="advice" id="r-advice"></ul>
+    <div style="margin-top:30px;">
+      <button class="btn btn-gold" id="poster-btn" type="button">保存分享海报</button>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="copy-btn" type="button">复制结果文案</button>
+        <button class="btn btn-ghost" id="retry-btn" type="button">重新测试</button>
+      </div>
+    </div>
+    <p class="foot">本测试为趣味自我探索，非心理诊断，结果仅供娱乐参考。<br>人格不是标签，雷达图只是此刻的你。</p>
+  </section>
+</div>
+
+<!-- POSTER MODAL -->
+<div class="modal" id="poster-modal" role="dialog" aria-label="分享海报">
+  <div class="modal-inner">
+    <img id="poster-img" alt="七维人格雷达测试分享海报" />
+    <p>长按图片保存到相册，或点下方按钮下载。<br>发朋友圈 / 小红书时带上你的雷达图，看看朋友是哪一种。</p>
+    <a class="btn btn-gold" id="poster-dl" download="七维人格雷达测试.png" style="text-decoration:none;">下载海报 PNG</a>
+    <button class="btn btn-ghost" id="poster-close" type="button" style="margin-top:12px;">关闭</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- data ---------- */
+var DIMS = ["边界感","野心","嫉妒","克制","掌控欲","共情","冒险"];
+var DIM_EN = ["BOUNDARY","AMBITION","ENVY","RESTRAINT","CONTROL","EMPATHY","THRILL"];
+
+/* 每题: d=维度下标, opts=[文案,分值0-3] 已混排 */
+var QUESTIONS = [
+ {d:0,q:"同事顺手把他的活推给你，说“就这一次，帮个忙”。你通常会？",o:[["嘴上答应，心里默默记账",1],["明确拒绝，并说明自己的排期",3],["直接接下，怕拒绝伤感情",0],["这次接下，但说清下次不行",2]]},
+ {d:1,q:"团队里有个晋升名额，竞争对手实力很强。你会？",o:[["主动争取，提前准备成果展示",3],["想争，但怕输了丢脸",1],["无所谓，稳定就好",0],["默默努力，等机会落到头上",2]]},
+ {d:2,q:"你精心准备的方案，最后被同事抢了风头。你？",o:[["有点憋屈，但算了",1],["谁出风头都行，事成了就好",0],["记在心里，下次一定要赢回来",3],["当场补充，强调自己的贡献",2]]},
+ {d:3,q:"凌晨刷到一件很想买的东西，价格不便宜。你？",o:[["纠结一晚，还是下了单",1],["放进购物车，冷静三天再说",3],["喜欢就买，快乐最重要",0],["对比一圈，可能就不买了",2]]},
+ {d:4,q:"出去旅行做攻略时，你通常是？",o:[["跟着走，谁安排都行",1],["细到每小时，连备选方案都有",3],["最讨厌计划，走到哪算哪",0],["定大方向，细节随缘",2]]},
+ {d:5,q:"陌生人在地铁上默默掉眼泪，你会？",o:[["看几眼，想帮又怕打扰",2],["与我无关，继续刷手机",0],["递上纸巾，轻声问需不需要帮忙",3],["觉得尴尬，移开视线",1]]},
+ {d:6,q:"游乐园里最高最刺激的那个项目，你？",o:[["在下面看别人玩就够了",1],["第一个冲上去排队",3],["想想都腿软，坚决不上",0],["朋友拉着，就跟着上",2]]},
+ {d:1,q:"看到同龄人赚到了第一桶金，你心里的第一反应是？",o:[["没感觉，各有各的命",0],["羡慕，也激励自己加把劲",2],["酸一下，然后继续刷手机",1],["研究他的方法，想复制甚至超越",3]]},
+ {d:3,q:"吵架时对方说了一句很伤人的话，你会？",o:[["当场爆发，什么难听说什么",0],["先暂停，冷静下来再谈",3],["情绪上头，说话开始带刺",1],["回怼一句，但控制分寸",2]]},
+ {d:5,q:"朋友说“我没事”，但语气明显不对。你？",o:[["既然说没事，就当没事",1],["追问陪伴，直到他说出来",3],["没注意语气，继续聊自己的",0],["回一句“有事随时找我”",2]]},
+ {d:0,q:"朋友没打招呼就翻你的手机或包，你的第一反应？",o:[["不舒服，但忍着没说",1],["觉得没什么，关系好无所谓",0],["当场制止：这个我不喜欢",3],["把东西拿回来，半开玩笑提醒",2]]},
+ {d:2,q:"伴侣或好友和异性聊得特别开心，你心里？",o:[["完全不在意，信任就好",0],["有点吃醋，会直接问清楚",2],["表面平静，私下反复想",3],["偶尔不舒服，很快就过去",1]]},
+ {d:4,q:"团队合作时有人进度严重拖沓，你会？",o:[["焦虑，但不好意思催",1],["提醒几次，实在不行自己补上",2],["无所谓，拖就拖吧",0],["直接接管，重新分工盯进度",3]]},
+ {d:6,q:"突然有机会去一座陌生城市生活一年，你？",o:[["心动，查好攻略再决定",2],["不去，熟悉的地方最安心",0],["收拾行李，说走就走",3],["想去，但放不下现在的生活",1]]},
+ {d:2,q:"朋友升职发了朋友圈，你的第一念头是？",o:[["真心替他高兴，顺便想想自己",1],["为什么不是我？开始拿自己比较",3],["点个赞就划过去了",0],["祝贺他，但心里有点失落",2]]},
+ {d:4,q:"你的房间或桌面，状态更像哪一种？",o:[["东西必须在固定位置，乱了就难受",3],["乱中有序，自己能找到就行",1],["随手乱放，经常找不到东西",0],["大致整齐，偶尔乱一下",2]]},
+ {d:6,q:"饭桌上有一道没吃过的新奇食物，你？",o:[["等别人说好吃再吃",1],["先夹一大口尝尝",3],["不吃不熟悉的东西",0],["小口试一下",2]]},
+ {d:1,q:"一个高风险、高回报的项目机会摆在面前，你？",o:[["很心动，但总想等“准备好”",1],["直接拒绝，怕折腾",0],["小步试探，成了再加码",2],["先评估，然后果断押上时间精力",3]]},
+ {d:3,q:"控制饮食期间，朋友递来你最爱的甜品。你？",o:[["吃完整个，明天再减",1],["尝一小口就停下",3],["吃完还想再来一个",0],["吃一半，剩下的推开",2]]},
+ {d:5,q:"看电影时主角受了天大的委屈，你？",o:[["心里堵得慌，有点想哭",2],["觉得都是演的，没什么感觉",0],["跟着掉眼泪，久久出不来",3],["有点感慨，很快过去",1]]},
+ {d:0,q:"家人对你的工作或感情指手画脚，你会？",o:[["表面点头，私下按自己的来",2],["基本听他们的，省得麻烦",0],["听完，但明确表态按自己的决定走",3],["争吵一场，最后妥协一半",1]]}
+];
+
+var DIM_TEXT = [
+ {hi:"你的边界清晰得像一道城墙，谁也别想越界半步。",mid:"你有边界，但偶尔会为在意的人开一扇小门。",lo:"你习惯先照顾别人的感受，自己的需求总是排在最后。"},
+ {hi:"你对“更好的人生”有近乎偏执的渴望，停滞比失败更让你难受。",mid:"你有向上的心，但不会为了赢把自己逼到绝路。",lo:"你更看重安稳与自在，输赢在你这里排得很靠后。"},
+ {hi:"比较是你内心的暗流，别人发光时，你先照见的是自己的影子。",mid:"你会羡慕，也会失落，但不会让嫉妒主导行动。",lo:"你很少和别人较劲，别人的好与坏都惊不起你的波澜。"},
+ {hi:"你的自控力强得可怕，情绪和欲望都被你关在笼子里。",mid:"你大多时候能管住自己，偶尔放纵也心安理得。",lo:"你活得随心所欲，快乐当下比长远计划更重要。"},
+ {hi:"你需要事情按你的节奏走，不确定性会让你浑身不自在。",mid:"你喜欢有掌控感，但也能接受计划外的变数。",lo:"你随遇而安，天塌下来也先睡一觉再说。"},
+ {hi:"你能精准捕捉别人的情绪，常常替别人难过、替别人开心。",mid:"你善解人意，但不会把所有人的情绪都背在身上。",lo:"你更专注于自己的世界，别人的情绪很难真正触动你。"},
+ {hi:"未知对你不是恐惧，是邀请函。你天生为刺激而活。",mid:"你愿意尝试新鲜事，前提是心里有个底。",lo:"你偏爱熟悉与确定，冒险在你眼里约等于麻烦。"}
+];
+
+var ARCHETYPES = [
+ {name:"暗夜君主",tag:"不怒自威，你的沉默本身就是一种命令。",
+  vec:[75,90,55,85,95,25,45],
+  portrait:"你是天生的<b>掌控者</b>：目标明确、情绪收敛、边界森严。别人看到的是你的冷静，看不到的是你早已排好的三步棋。你不轻易示弱，也不屑于解释——<b>结果会替你说话</b>。只是夜深人静时，你也会想：如果有人能看穿你的铠甲，会不会也不错？",
+  advice:["偶尔放手让别人做一次主，你会发现天不会塌，关系反而更近。","把“必须赢”换成“值得赢”，有些战场不值得你亲自下场。","找一个能让你卸下铠甲的人，哪怕只卸十分钟。"]},
+ {name:"荆棘守望者",tag:"浑身是刺，只为护住心里那点柔软。",
+  vec:[95,45,70,80,55,40,20],
+  portrait:"你的<b>边界感极强</b>，克制又敏感。不是你冷漠，而是你太清楚人心的复杂，所以先把自己围起来。你对在意的人掏心掏肺，对越界的人寸步不让。<b>你的刺不是武器，是盔甲</b>——只是偶尔，它也会扎伤想靠近你的人。",
+  advice:["试着把“拒绝”说得柔和一点，边界和温度可以同时存在。","嫉妒冒头时先问自己：我真正想要的到底是什么？","给信任的人留一扇小门，别把所有人都挡在墙外。"]},
+ {name:"逐光猎手",tag:"哪里有光，你就往哪里冲，从不回头。",
+  vec:[45,95,60,30,50,35,90],
+  portrait:"你的人生信条是<b>“想要，就去抢”</b>。野心和冒险欲在你身上烧得正旺，你讨厌平庸，害怕原地踏步。别人还在犹豫，你已经出发了。你的能量极具感染力，只是偶尔冲得太快，会忘了看看身后的人，也忘了问自己：<b>这道光，真的值得吗？</b>",
+  advice:["冲刺之前留十秒钟想想代价，你的命比机会更贵。","克制不是认怂，是给野心装上刹车，才能开得更远。","赢了之后记得回头看看陪你跑的人。"]},
+ {name:"深海共鸣者",tag:"你听得见所有人的心声，唯独常常忘了自己。",
+  vec:[25,35,30,65,25,95,30],
+  portrait:"你是人群里的<b>情绪接收器</b>：谁不开心，你第一个察觉；谁需要安慰，你永远在场。你的温柔是天赋，但也是负担——你把所有人的情绪都背在身上，唯独把自己的需求藏得最深。<b>你值得被同样温柔地对待。</b>",
+  advice:["学会说“不”，拒绝别人不等于辜负别人。","每天留一段只属于自己的时间，不回复任何人。","你的感受和别人的一样重要，先照顾好自己再发光。"]},
+ {name:"孤岛建筑师",tag:"一个人的世界，也能被你建得井井有条。",
+  vec:[90,55,25,90,80,30,25],
+  portrait:"你享受<b>独处与秩序</b>，自律得近乎苛刻。你的生活像一座精心设计的建筑，每一块砖都在它该在的位置。你不需要热闹来证明存在，内心的秩序就是你的安全感。只是偶尔，<b>岛上也可以有客人</b>，那不会毁掉你的建筑。",
+  advice:["计划里留一点空白，意外有时是礼物不是事故。","主动联系一个老朋友，你的岛需要偶尔通航。","不必事事完美，80分的完成好过100分的拖延。"]},
+ {name:"烈焰赌徒",tag:"人生是牌桌，你永远敢押上全部筹码。",
+  vec:[35,70,85,15,45,40,95],
+  portrait:"你活得<b>热烈又危险</b>：敢爱敢恨、敢赌敢拼，嫉妒心和胜负欲在你身上明火执仗。平淡的日子会让你窒息，你需要心跳加速的感觉来确认自己活着。你的魅力无人能挡，只是要小心——<b>火焰能取暖，也能烧伤自己</b>。",
+  advice:["上头的时候先睡一觉，明天的你会感谢今晚的克制。","把嫉妒变成燃料可以，但别让它烧掉你的判断力。","给人生留一笔“保命钱”，无论是钱还是退路。"]},
+ {name:"幕后棋手",tag:"你不抢风头，因为整盘棋都是你下的。",
+  vec:[70,80,75,85,90,35,30],
+  portrait:"你<b>深藏不露</b>：表面云淡风轻，心里早已算清了每一步。你的掌控欲不张扬，却无处不在；你的嫉妒不外露，却化作了更狠的努力。别人以为你无欲无求，只有你自己知道，<b>你想要的，从来没有失手过</b>。",
+  advice:["算计之外留一点真心，有些关系经不起盘算。","赢了棋局也要赢人心，别让身边人觉得被利用。","偶尔把想法说出口，被理解的感觉其实不差。"]},
+ {name:"温柔叛逆者",tag:"心软得像棉花，骨头硬得像钢铁。",
+  vec:[55,65,35,40,30,85,80],
+  portrait:"你身上有种迷人的矛盾：<b>共情力拉满，却从不服从任何规则</b>。你能为陌生人掉眼泪，也能为理想掀桌子。你不屑于掌控别人，却对自由有着近乎偏执的坚持。世界想把你磨圆，你偏要活成自己的形状——<b>温柔，但绝不妥协</b>。",
+  advice:["叛逆之前先想清楚，你反抗的是规则还是只是情绪。","把同情心分一点给自己，你也值得被心疼。","自由需要底气，悄悄攒好你的实力和存款。"]}
+];
+
+/* ---------- helpers ---------- */
+function $(id){return document.getElementById(id);}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.className="toast on";
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.className="toast";},2200);}
+function show(id){var s=document.querySelectorAll(".screen");
+  for(var i=0;i<s.length;i++)s[i].classList.remove("on");
+  $(id).classList.add("on");window.scrollTo(0,0);}
+
+/* decorative rings svg */
+function ringsSVG(){
+  var cx=60,cy=60,out='<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">';
+  [52,38,24].forEach(function(r,i){
+    var pts=[];
+    for(var k=0;k<7;k++){var a=-Math.PI/2+k*2*Math.PI/7;
+      pts.push((cx+r*Math.cos(a)).toFixed(1)+","+(cy+r*Math.sin(a)).toFixed(1));}
+    out+='<polygon points="'+pts.join(" ")+'" fill="none" stroke="#c9a24b" stroke-opacity="'+(0.55-i*0.15)+'" stroke-width="1"/>';
+  });
+  for(var k=0;k<7;k++){var a=-Math.PI/2+k*2*Math.PI/7;
+    out+='<circle cx="'+(cx+52*Math.cos(a)).toFixed(1)+'" cy="'+(cy+52*Math.sin(a)).toFixed(1)+'" r="2.4" fill="#e8c97a"/>';
+    out+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+52*Math.cos(a)).toFixed(1)+'" y2="'+(cy+52*Math.sin(a)).toFixed(1)+'" stroke="#c9a24b" stroke-opacity=".25"/>';}
+  out+='<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#e8c97a"/></svg>';
+  return out;
+}
+$("rings").innerHTML=ringsSVG();
+$("rings2").innerHTML=ringsSVG();
+$("dim-chips").innerHTML=DIMS.map(function(d){return "<span>"+d+"</span>";}).join("");
+
+/* ---------- lock ---------- */
+var PASS="DEMO-2026";
+function tryUnlock(){
+  var v=$("code").value.trim().toUpperCase();
+  if(v===PASS){$("lock-err").textContent="";show("scr-intro");}
+  else{
+    $("lock-err").textContent="口令不对，请核对购买后的发货消息再试。";
+    var p=$("lock-panel");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake");
+  }
+}
+$("unlock-btn").addEventListener("click",tryUnlock);
+$("code").addEventListener("keydown",function(e){if(e.key==="Enter")tryUnlock();});
+
+/* ---------- quiz ---------- */
+var answers=new Array(QUESTIONS.length).fill(null);
+var cur=0, advancing=false;
+var CN=["一","二","三","四","五","六","七","八","九","十","十一","十二","十三","十四","十五","十六","十七","十八","十九","二十","二十一"];
+function renderQ(){
+  var q=QUESTIONS[cur];
+  $("q-now").textContent=cur+1;
+  $("q-bar").style.width=(cur/QUESTIONS.length*100)+"%";
+  $("q-tag").textContent="场景"+CN[cur];
+  $("q-text").textContent=q.q;
+  $("back-btn").disabled=(cur===0);
+  var box=$("q-opts");box.innerHTML="";
+  q.o.forEach(function(opt,i){
+    var b=document.createElement("button");
+    b.type="button";b.className="opt"+(answers[cur]===i?" sel":"");
+    b.innerHTML='<span class="k">'+"ABCD"[i]+'</span><span></span>';
+    b.children[1].textContent=opt[0];
+    b.addEventListener("click",function(){
+      if(advancing)return;
+      answers[cur]=i;
+      var all=box.children;
+      for(var j=0;j<all.length;j++)all[j].classList.toggle("sel",j===i);
+      advancing=true;
+      setTimeout(function(){
+        advancing=false;
+        if(cur<QUESTIONS.length-1){cur++;renderQ();}
+        else finish();
+      },260);
+    });
+    box.appendChild(b);
+  });
+}
+$("start-btn").addEventListener("click",function(){cur=0;renderQ();show("scr-quiz");});
+$("back-btn").addEventListener("click",function(){if(cur>0){cur--;renderQ();}});
+$("retry-btn").addEventListener("click",function(){
+  answers=new Array(QUESTIONS.length).fill(null);cur=0;renderQ();show("scr-quiz");
+});
+
+/* ---------- scoring & result ---------- */
+var scores=null, archetype=null;
+function computeScores(){
+  var sum=[0,0,0,0,0,0,0],cnt=[0,0,0,0,0,0,0];
+  QUESTIONS.forEach(function(q,i){
+    var a=answers[i]; if(a===null)return;
+    sum[q.d]+=q.o[a][1];cnt[q.d]++;
+  });
+  return sum.map(function(s,i){return Math.round(s/(cnt[i]*3)*100);});
+}
+function pickArchetype(sc){
+  var best=null,bestDist=1e18;
+  ARCHETYPES.forEach(function(a){
+    var dist=0;
+    for(var i=0;i<7;i++){var d=sc[i]-a.vec[i];dist+=d*d;}
+    if(dist<bestDist){bestDist=dist;best=a;}
+  });
+  return best;
+}
+function radarSVG(sc,size){
+  var cx=size/2,cy=size/2,R=size*0.29,pad=size*0.12;
+  var W=size,H=size;
+  function pt(i,r){var a=-Math.PI/2+i*2*Math.PI/7;
+    return [cx+r*Math.cos(a),cy+r*Math.sin(a)];}
+  var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="七维雷达图">';
+  [1,0.75,0.5,0.25].forEach(function(f){
+    var pts=[];for(var i=0;i<7;i++){var p=pt(i,R*f);pts.push(p[0].toFixed(1)+","+p[1].toFixed(1));}
+    s+='<polygon points="'+pts.join(" ")+'" fill="none" stroke="rgba(201,162,75,'+(f===1?0.5:0.2)+')" stroke-width="1"/>';
+  });
+  for(var i=0;i<7;i++){var p=pt(i,R);
+    s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="rgba(201,162,75,.25)"/>';}
+  var pts2=[];for(var i=0;i<7;i++){var p=pt(i,R*Math.max(sc[i],4)/100);pts2.push(p[0].toFixed(1)+","+p[1].toFixed(1));}
+  s+='<polygon points="'+pts2.join(" ")+'" fill="rgba(201,162,75,.28)" stroke="#e8c97a" stroke-width="2" stroke-linejoin="round"/>';
+  for(var i=0;i<7;i++){var p=pt(i,R*Math.max(sc[i],4)/100);
+    s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5" fill="#0a0a0e" stroke="#e8c97a" stroke-width="2"/>';}
+  for(var i=0;i<7;i++){var p=pt(i,R+pad*0.62);
+    var anchor=Math.abs(p[0]-cx)<14?"middle":(p[0]>cx?"start":"end");
+    s+='<text x="'+p[0].toFixed(1)+'" y="'+(p[1]-2).toFixed(1)+'" text-anchor="'+anchor+'" fill="#ece7da" font-size="14" letter-spacing="2">'+DIMS[i]+'</text>';
+    s+='<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+15).toFixed(1)+'" text-anchor="'+anchor+'" fill="#c9a24b" font-size="12.5" font-family="Georgia,serif">'+sc[i]+'</text>';}
+  s+='</svg>';
+  return s;
+}
+function finish(){
+  $("q-bar").style.width="100%";
+  scores=computeScores();
+  archetype=pickArchetype(scores);
+  $("r-name").innerHTML='「<span class="g">'+archetype.name+'</span>」';
+  $("r-tag").textContent=archetype.tag;
+  var w=Math.min(window.innerWidth-40,400);
+  $("r-radar").innerHTML=radarSVG(scores,Math.max(w,300));
+  $("r-portrait").innerHTML=archetype.portrait;
+  $("r-dims").innerHTML=DIMS.map(function(d,i){
+    var v=scores[i],t=DIM_TEXT[i],desc=v>=67?t.hi:(v>=34?t.mid:t.lo);
+    var lvl=v>=67?"偏高":(v>=34?"中等":"偏低");
+    return '<div class="dim-row"><div class="dim-head"><span class="dn">'+d+'<small>'+lvl+'</small></span>'+
+      '<span class="dv">'+v+'</span></div><div class="dim-bar"><i style="width:'+v+'%"></i></div>'+
+      '<p class="dim-desc">'+desc+'</p></div>';
+  }).join("");
+  $("r-advice").innerHTML=archetype.advice.map(function(a,i){
+    return '<li><span class="n">'+"壹贰叁"[i]+'</span><span>'+a+'</span></li>';
+  }).join("");
+  show("scr-result");
+}
+
+/* ---------- copy ---------- */
+$("copy-btn").addEventListener("click",function(){
+  if(!scores)return;
+  var lines=["我的七维人格雷达：「"+archetype.name+"」",archetype.tag,""];
+  DIMS.forEach(function(d,i){lines.push(d+" "+scores[i]);});
+  lines.push("","—— 七维人格雷达测试（趣味自我探索，非心理诊断）");
+  var text=lines.join("\n");
+  function done(){toast("结果文案已复制");}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallback();});
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;
+    ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}catch(e){toast("复制失败，请长按海报保存");}
+    document.body.removeChild(ta);
+  }
+});
+
+/* ---------- poster ---------- */
+function drawPoster(){
+  var W=900,H=1350,c=document.createElement("canvas");
+  c.width=W;c.height=H;
+  var x=c.getContext("2d");
+  var bg=x.createRadialGradient(W/2,120,60,W/2,120,760);
+  bg.addColorStop(0,"#1d1a12");bg.addColorStop(0.55,"#101017");bg.addColorStop(1,"#0a0a0e");
+  x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.strokeStyle="rgba(201,162,75,.55)";x.lineWidth=2;
+  x.strokeRect(36,36,W-72,H-72);
+  x.strokeStyle="rgba(201,162,75,.22)";x.lineWidth=1;
+  x.strokeRect(50,50,W-100,H-100);
+  x.textAlign="center";
+  x.fillStyle="#c9a24b";x.font="26px sans-serif";
+  x.fillText("S E V E N   D I M E N S I O N S",W/2,128);
+  x.fillStyle="#ece7da";x.font="bold 58px 'Songti SC','SimSun',serif";
+  x.fillText("七维人格雷达测试",W/2,208);
+  x.fillStyle="#a49d8c";x.font="27px sans-serif";
+  x.fillText("边界感 · 野心 · 嫉妒 · 克制 · 掌控欲 · 共情 · 冒险",W/2,262);
+  /* radar */
+  var cx=W/2,cy=620,R=250;
+  function pt(i,r){var a=-Math.PI/2+i*2*Math.PI/7;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];}
+  [1,0.75,0.5,0.25].forEach(function(f){
+    x.beginPath();
+    for(var i=0;i<7;i++){var p=pt(i,R*f);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);}
+    x.closePath();x.strokeStyle="rgba(201,162,75,"+(f===1?0.55:0.22)+")";x.lineWidth=1.5;x.stroke();
+  });
+  for(var i=0;i<7;i++){var p=pt(i,R);
+    x.beginPath();x.moveTo(cx,cy);x.lineTo(p[0],p[1]);
+    x.strokeStyle="rgba(201,162,75,.25)";x.lineWidth=1;x.stroke();}
+  x.beginPath();
+  for(var i=0;i<7;i++){var p=pt(i,R*Math.max(scores[i],4)/100);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);}
+  x.closePath();x.fillStyle="rgba(201,162,75,.30)";x.fill();
+  x.strokeStyle="#e8c97a";x.lineWidth=3.5;x.lineJoin="round";x.stroke();
+  for(var i=0;i<7;i++){var p=pt(i,R*Math.max(scores[i],4)/100);
+    x.beginPath();x.arc(p[0],p[1],7,0,2*Math.PI);
+    x.fillStyle="#0a0a0e";x.fill();x.strokeStyle="#e8c97a";x.lineWidth=3;x.stroke();}
+  x.font="30px sans-serif";
+  for(var i=0;i<7;i++){var p=pt(i,R+58);
+    x.fillStyle="#ece7da";x.fillText(DIMS[i],p[0],p[1]-4);
+    x.fillStyle="#c9a24b";x.font="27px Georgia,serif";
+    x.fillText(String(scores[i]),p[0],p[1]+30);x.font="30px sans-serif";}
+  /* archetype */
+  x.fillStyle="#a49d8c";x.font="26px sans-serif";
+  x.fillText("我的人格原型",W/2,990);
+  x.fillStyle="#e8c97a";x.font="bold 84px 'Songti SC','SimSun',serif";
+  x.fillText("「"+archetype.name+"」",W/2,1092);
+  x.fillStyle="#ddd6c6";x.font="29px sans-serif";
+  x.fillText(archetype.tag,W/2,1152);
+  /* divider diamond */
+  x.save();x.translate(W/2,1206);x.rotate(Math.PI/4);
+  x.fillStyle="#c9a24b";x.fillRect(-7,-7,14,14);x.restore();
+  x.strokeStyle="rgba(201,162,75,.35)";x.lineWidth=1;
+  x.beginPath();x.moveTo(180,1206);x.lineTo(W/2-36,1206);
+  x.moveTo(W/2+36,1206);x.lineTo(W-180,1206);x.stroke();
+  x.fillStyle="#6f6a5e";x.font="23px sans-serif";
+  x.fillText("本测试为趣味自我探索，非心理诊断",W/2,1268);
+  return c;
+}
+$("poster-btn").addEventListener("click",function(){
+  if(!scores)return;
+  var url=drawPoster().toDataURL("image/png");
+  $("poster-img").src=url;
+  $("poster-dl").href=url;
+  $("poster-modal").classList.add("on");
+});
+$("poster-close").addEventListener("click",function(){
+  $("poster-modal").classList.remove("on");
+});
+$("poster-modal").addEventListener("click",function(e){
+  if(e.target===this)this.classList.remove("on");
+});
+})();
+</script>
+</body>
+</html>
